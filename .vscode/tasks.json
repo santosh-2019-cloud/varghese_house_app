@@ -1,42 +1,55 @@
 {
-  // For more information, visit: https://go.microsoft.com/fwlink/?LinkId=733558
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "type": "npm",
-      "script": "start",
-      "isBackground": true,
-      "problemMatcher": {
-        "owner": "typescript",
-        "pattern": "$tsc",
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": {
-            "regexp": "(.*?)"
-          },
-          "endsPattern": {
-            "regexp": "bundle generation complete"
-          }
-        }
-      }
-    },
-    {
-      "type": "npm",
-      "script": "test",
-      "isBackground": true,
-      "problemMatcher": {
-        "owner": "typescript",
-        "pattern": "$tsc",
-        "background": {
-          "activeOnStart": true,
-          "beginsPattern": {
-            "regexp": "(.*?)"
-          },
-          "endsPattern": {
-            "regexp": "bundle generation complete"
-          }
-        }
-      }
-    }
-  ]
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "npm",
+			"script": "start",
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "typescript",
+				"pattern": "$tsc",
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": {
+						"regexp": "(.*?)"
+					},
+					"endsPattern": {
+						"regexp": "bundle generation complete"
+					}
+				}
+			}
+		},
+		{
+			"type": "npm",
+			"script": "test",
+			"isBackground": true,
+			"problemMatcher": {
+				"owner": "typescript",
+				"pattern": "$tsc",
+				"background": {
+					"activeOnStart": true,
+					"beginsPattern": {
+						"regexp": "(.*?)"
+					},
+					"endsPattern": {
+						"regexp": "bundle generation complete"
+					}
+				}
+			}
+		},
+		{
+			"label": "Temporary deployment target check",
+			"type": "shell",
+			"command": "source \"$HOME/.nvm/nvm.sh\" && nvm use 22.24.0 && git status --short --branch && git branch --show-current && git log -1 --oneline --decorate && export PATH=\"$HOME/.local/bin:$PATH\" AWS_PROFILE=agent-toolkit-301979695633 AWS_REGION=us-east-2 && aws sts get-caller-identity --no-cli-pager && aws amplifygen3 app get --app varghese-house-app",
+			"isBackground": false,
+			"problemMatcher": []
+		},
+		{
+			"label": "Temporary AWS profile login",
+			"type": "shell",
+			"command": "export PATH=\"$HOME/.local/bin:$PATH\" && aws login --region us-east-2 --profile agent-toolkit-301979695633",
+			"isBackground": false,
+			"problemMatcher": []
+		}
+	]
 }

@@ -1,1 +1,30 @@
-/* You can add global styles to this file, and also import other style files */
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	min-width: 320px;
+	min-height: 100%;
+	margin: 0;
+	font-family: 'DM Sans', sans-serif;
+}
+
+body {
+	background-color: #f2f7f4;
+	background-image: linear-gradient(rgba(31, 82, 68, 0.035) 1px, transparent 1px),
+		linear-gradient(90deg, rgba(31, 82, 68, 0.035) 1px, transparent 1px);
+	background-size: 28px 28px;
+	color: #20302b;
+}
+
+button,
+input {
+	font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+	outline: 3px solid #e48a68;
+	outline-offset: 2px;
+}

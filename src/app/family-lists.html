@@ -1,0 +1,276 @@
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Family Lists home">
+      <span class="brand-mark" aria-hidden="true"><mat-icon>checklist</mat-icon></span>
+      <span class="brand-name">Family Lists</span>
+    </a>
+
+    <div class="household-label">
+      <span class="household-dot" aria-hidden="true"></span>
+      <span>Maple household</span>
+      <span class="demo-tag">DEMO DATA</span>
+    </div>
+
+    <nav class="top-actions" aria-label="Main navigation">
+      <button mat-button aria-label="Lists" matTooltip="Lists" [class.nav-active]="!showHousehold()" (click)="showHousehold.set(false)">
+        <mat-icon>format_list_bulleted</mat-icon>
+        <span>Lists</span>
+      </button>
+      <button mat-button aria-label="Household" matTooltip="Household" [class.nav-active]="showHousehold()" (click)="showHousehold.set(true)">
+        <mat-icon>group</mat-icon>
+        <span>Household</span>
+      </button>
+      <span class="current-user" aria-label="Signed in as demo member">YO</span>
+    </nav>
+  </header>
+
+  <main class="workspace">
+    @if (!showHousehold()) {
+      <aside class="list-rail" aria-label="Household lists">
+        <div class="rail-heading">
+          <div>
+            <p class="eyebrow">YOUR HOUSEHOLD</p>
+            <h2>Shared lists</h2>
+          </div>
+          <span class="total-count" [attr.aria-label]="store.openItemCount() + ' open items'">{{ store.openItemCount() }}</span>
+        </div>
+
+        <div class="list-navigation">
+          @for (list of store.lists(); track list.id) {
+            <button
+              class="list-nav-item"
+              [class.selected]="store.selectedListId() === list.id"
+              [attr.aria-current]="store.selectedListId() === list.id ? 'page' : null"
+              (click)="store.selectList(list.id)"
+            >
+              <span class="list-symbol" [class]="'list-symbol ' + colorFor(list.id)" aria-hidden="true">
+                <mat-icon>{{ iconFor(list.id) }}</mat-icon>
+              </span>
+              <span class="list-nav-copy">
+                <span class="list-nav-title">{{ list.title }}</span>
+                <span class="list-nav-subtitle">{{ openCount(list) }} to do</span>
+              </span>
+              @if (openCount(list) > 0) {
+                <span class="list-count">{{ openCount(list) }}</span>
+              }
+            </button>
+          }
+        </div>
+
+        @if (creatingList()) {
+          <form class="create-list-form" (ngSubmit)="createList()">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>List name</mat-label>
+              <input matInput name="newListTitle" maxlength="48" [ngModel]="newListTitle()" (ngModelChange)="newListTitle.set($event)" />
+            </mat-form-field>
+            <div class="form-actions">
+              <button mat-button type="button" (click)="cancelCreateList()">Cancel</button>
+              <button mat-flat-button type="submit" [disabled]="!newListTitle().trim()">Create</button>
+            </div>
+          </form>
+        } @else {
+          <button mat-button class="create-list-button" (click)="startCreateList()">
+            <mat-icon>add</mat-icon>
+            <span>Create list</span>
+          </button>
+        }
+
+        <div class="rail-members">
+          <div class="members-heading">
+            <span>Household</span>
+            <button mat-button class="manage-link" (click)="showHousehold.set(true)">View</button>
+          </div>
+          <div class="avatar-stack" aria-label="Three demo household members">
+            @for (member of store.demoMembers; track member.initials) {
+              <span class="member-avatar" [attr.aria-label]="member.name">{{ member.initials }}</span>
+            }
+          </div>
+          <p class="demo-caption">Changes on this screen are temporary.</p>
+        </div>
+      </aside>
+
+      <section class="list-page" aria-labelledby="list-title">
+        @if (selectedList(); as list) {
+          <div class="list-header">
+            <div class="list-heading-copy">
+              <p class="eyebrow">MAPLE HOUSEHOLD / LIST</p>
+              <h1 id="list-title">{{ list.title }}</h1>
+              <p class="list-summary">{{ openCount(list) }} remaining <span aria-hidden="true">·</span> {{ list.items.length }} items total</p>
+            </div>
+            <div class="list-header-actions">
+              <span class="member-avatar avatar-you" matTooltip="You are viewing demo data">YO</span>
+              <span class="member-avatar avatar-maya" matTooltip="Maya Chen">MC</span>
+              <span class="member-avatar avatar-alex" matTooltip="Alex Chen">AC</span>
+            </div>
+          </div>
+
+          <form class="quick-add" (ngSubmit)="addItem()">
+            <div class="quick-add-title">
+              <span class="quick-add-icon" aria-hidden="true"><mat-icon>add</mat-icon></span>
+              <span>Quick add</span>
+            </div>
+            <div class="quick-add-fields">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="item-name-field">
+                <mat-label>What do you need?</mat-label>
+                <input matInput name="itemName" maxlength="100" autocomplete="off" [ngModel]="itemName()" (ngModelChange)="itemName.set($event)" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="quantity-field">
+                <mat-label>Quantity</mat-label>
+                <input matInput name="itemQuantity" maxlength="60" [ngModel]="itemQuantity()" (ngModelChange)="itemQuantity.set($event)" />
+              </mat-form-field>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="notes-field">
+                <mat-label>Note</mat-label>
+                <input matInput name="itemNotes" maxlength="240" [ngModel]="itemNotes()" (ngModelChange)="itemNotes.set($event)" />
+              </mat-form-field>
+              <button mat-flat-button class="add-item-button" type="submit" [disabled]="!itemName().trim()">
+                <mat-icon>add</mat-icon>
+                <span>Add item</span>
+              </button>
+            </div>
+          </form>
+
+          <div class="items-section">
+            <div class="section-heading">
+              <h2>To pick up</h2>
+              <span>{{ activeItems().length }}</span>
+            </div>
+
+            @if (activeItems().length) {
+              <div class="item-list">
+                @for (item of activeItems(); track item.id) {
+                  <article class="item-row">
+                    @if (editingItemId() === item.id) {
+                      <form class="edit-item-form" (ngSubmit)="saveEdit(item.id)">
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="edit-name">
+                          <mat-label>Item</mat-label>
+                          <input matInput [name]="'editName-' + item.id" maxlength="100" [ngModel]="editName()" (ngModelChange)="editName.set($event)" />
+                        </mat-form-field>
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                          <mat-label>Quantity</mat-label>
+                          <input matInput [name]="'editQuantity-' + item.id" maxlength="60" [ngModel]="editQuantity()" (ngModelChange)="editQuantity.set($event)" />
+                        </mat-form-field>
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                          <mat-label>Note</mat-label>
+                          <input matInput [name]="'editNotes-' + item.id" maxlength="240" [ngModel]="editNotes()" (ngModelChange)="editNotes.set($event)" />
+                        </mat-form-field>
+                        <div class="edit-actions">
+                          <button mat-button type="button" (click)="cancelEdit()">Cancel</button>
+                          <button mat-flat-button type="submit">Save</button>
+                        </div>
+                      </form>
+                    } @else {
+                      <mat-checkbox
+                        class="item-check"
+                        [checked]="item.completed"
+                        [aria-label]="'Mark ' + item.name + ' ' + (item.completed ? 'to do' : 'complete')"
+                        (change)="store.toggleItem(item.id)"
+                      ></mat-checkbox>
+                      <div class="item-copy">
+                        <div class="item-title-line">
+                          <span class="item-name">{{ item.name }}</span>
+                          @if (item.quantity) {
+                            <span class="item-quantity">{{ item.quantity }}</span>
+                          }
+                        </div>
+                        @if (item.notes) {
+                          <p class="item-note">{{ item.notes }}</p>
+                        }
+                        <p class="item-byline">Added by {{ item.addedBy }} <span aria-hidden="true">·</span> {{ item.updatedAt }}</p>
+                      </div>
+                      <div class="item-actions">
+                        <button mat-icon-button type="button" aria-label="Edit item" matTooltip="Edit item" (click)="startEdit(item)">
+                          <mat-icon>edit</mat-icon>
+                        </button>
+                        <button mat-icon-button type="button" aria-label="Delete item" matTooltip="Delete item" (click)="deleteItem(item)">
+                          <mat-icon>delete_outline</mat-icon>
+                        </button>
+                      </div>
+                    }
+                  </article>
+                }
+              </div>
+            } @else {
+              <div class="empty-state">
+                <span class="empty-mark" aria-hidden="true"><mat-icon>done_all</mat-icon></span>
+                <h3>All caught up</h3>
+                <p>Add the next thing your household needs.</p>
+              </div>
+            }
+
+            @if (completedItems().length) {
+              <div class="section-heading completed-heading">
+                <h2>Picked up</h2>
+                <span>{{ completedItems().length }}</span>
+              </div>
+              <div class="item-list completed-list">
+                @for (item of completedItems(); track item.id) {
+                  <article class="item-row completed-row">
+                    <mat-checkbox
+                      class="item-check"
+                      [checked]="true"
+                      [aria-label]="'Reopen ' + item.name"
+                      (change)="store.toggleItem(item.id)"
+                    ></mat-checkbox>
+                    <div class="item-copy">
+                      <div class="item-title-line">
+                        <span class="item-name">{{ item.name }}</span>
+                        @if (item.quantity) {
+                          <span class="item-quantity">{{ item.quantity }}</span>
+                        }
+                      </div>
+                      @if (item.notes) {
+                        <p class="item-note">{{ item.notes }}</p>
+                      }
+                      <p class="item-byline">Added by {{ item.addedBy }} <span aria-hidden="true">·</span> {{ item.updatedAt }}</p>
+                    </div>
+                    <button mat-icon-button type="button" aria-label="Delete item" matTooltip="Delete item" (click)="deleteItem(item)">
+                      <mat-icon>delete_outline</mat-icon>
+                    </button>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="empty-state page-empty">
+            <h2>Create a list to get started</h2>
+            <button mat-flat-button (click)="startCreateList()">Create list</button>
+          </div>
+        }
+      </section>
+    } @else {
+      <section class="household-page" aria-labelledby="household-title">
+        <div class="list-header">
+          <div class="list-heading-copy">
+            <p class="eyebrow">MAPLE HOUSEHOLD</p>
+            <h1 id="household-title">Household settings</h1>
+            <p class="list-summary">People who can see and update shared lists.</p>
+          </div>
+          <button mat-stroked-button (click)="showHousehold.set(false)">
+            <mat-icon>arrow_back</mat-icon>
+            <span>Back to lists</span>
+          </button>
+        </div>
+
+        <div class="settings-section">
+          <div class="section-heading">
+            <h2>Members</h2>
+            <span>{{ store.demoMembers.length }}</span>
+          </div>
+          @for (member of store.demoMembers; track member.initials) {
+            <div class="member-row">
+              <span class="member-avatar" [class.avatar-you]="member.initials === 'YO'" [class.avatar-maya]="member.initials === 'MC'" [class.avatar-alex]="member.initials === 'AC'">{{ member.initials }}</span>
+              <span class="member-name">{{ member.name }}</span>
+              <span class="role-label">{{ member.role }}</span>
+            </div>
+          }
+          <div class="backend-notice">
+            <mat-icon>info</mat-icon>
+            <p>Demo roster only. Member management becomes available after the local backend is running.</p>
+          </div>
+        </div>
+      </section>
+    }
+  </main>
+  <div class="live-announcement" aria-live="polite">{{ announcement() }}</div>
+</div>
