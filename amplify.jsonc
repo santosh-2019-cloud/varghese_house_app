@@ -2,7 +2,23 @@
   "name": "varghese-house-app",
   "env": {
     "production": {},
-    "preview": {}
+    "preview": {
+      "backend": {
+        "auth": {
+          "appName": "varghese-house-app",
+          "emailAndPassword": {
+            "enabled": true,
+            "requireEmailVerification": true
+          },
+          "socialProviders": {
+            "google": {
+              "clientId": "942112175261-u0bjrldpatjejve9isbsa3uo7hv32n03.apps.googleusercontent.com",
+              "clientSecret": "${env:GOOGLE_CLIENT_SECRET}"
+            }
+          }
+        }
+      }
+    }
   },
   "deploy": {
     "install": "npm ci",

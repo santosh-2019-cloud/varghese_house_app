@@ -1,8 +1,9 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
 import { ListsComponent } from './features/lists/lists.component';
-import { FamilyListsDemoStore } from './core/data/family-lists-demo.store';
+import { emptyDetails, FamilyList, FamilyListsStore } from './core/data/family-lists.store';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -18,50 +19,36 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the lists workspace and identify the sample data', async () => {
+  it('shows grocery and overdue chores in Today and supports checkoff and undo', async () => {
+    const lists = signal<FamilyList[]>([
+      { id: 'groceries', title: 'Groceries', kind: 'grocery', items: [
+        { id: 'milk', name: 'Milk', quantity: '1 gallon', notes: '', completed: false, addedBy: 'Member', updatedAt: '', completedAt: null, details: emptyDetails() },
+      ] },
+      { id: 'chores', title: 'Household Tasks', kind: 'chore', items: [
+        { id: 'trash', name: 'Trash', quantity: '', notes: '', completed: false, addedBy: 'Member', updatedAt: '', completedAt: null, details: { ...emptyDetails(), due_date: '2000-01-01' } },
+      ] },
+    ]);
+    const completeItem = jasmine.createSpy('completeItem').and.resolveTo(true);
+    const store = {
+      household: signal({ id: 'home', name: 'Test household' }), lists, selectedList: () => lists()[0],
+      selectedListId: signal('groceries'), openItemCount: () => 2, error: signal(''), members: signal([]),
+      refresh: jasmine.createSpy('refresh').and.resolveTo(undefined), completeItem,
+    };
     await TestBed.configureTestingModule({
       imports: [ListsComponent]
-    }).compileComponents();
+    }).overrideComponent(ListsComponent, { set: { providers: [{ provide: FamilyListsStore, useValue: store }] } }).compileComponents();
 
     const fixture = TestBed.createComponent(ListsComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand-name')?.textContent?.trim()).toBe('Family Lists');
-    expect(compiled.querySelector('.demo-tag')?.textContent).toContain('DEMO DATA');
-    expect(compiled.textContent).toContain('Oat milk');
-  });
-});
-
-describe('FamilyListsDemoStore', () => {
-  let store: FamilyListsDemoStore;
-
-  beforeEach(() => {
-    store = new FamilyListsDemoStore();
-  });
-
-  it('creates lists and supports item add, edit, complete, and delete', () => {
-    expect(store.createList('  Pantry  ')).toBeTrue();
-    expect(store.selectedList()?.title).toBe('Pantry');
-
-    expect(store.addItem(' Beans ', '2 cans', 'No salt')).toBeTrue();
-    const item = store.selectedList()?.items[0];
-    expect(item?.name).toBe('Beans');
-    expect(item?.addedBy).toBe('You');
-
-    store.toggleItem(item!.id);
-    expect(store.selectedList()?.items[0].completed).toBeTrue();
-
-    expect(store.updateItem(item!.id, 'Black beans', '3 cans', '')).toBeTrue();
-    expect(store.selectedList()?.items[0].name).toBe('Black beans');
-
-    store.deleteItem(item!.id);
-    expect(store.selectedList()?.items).toHaveSize(0);
-  });
-
-  it('rejects empty list and item names', () => {
-    const listCount = store.lists().length;
-    expect(store.createList('  ')).toBeFalse();
-    expect(store.addItem('  ', '', '')).toBeFalse();
-    expect(store.lists()).toHaveSize(listCount);
+    compiled.querySelector<HTMLButtonElement>('[aria-label="Today"]')?.click();
+    fixture.detectChanges();
+    expect(compiled.querySelector('h1')?.textContent).toBe('Today');
+    expect(fixture.componentInstance.todayGroups().map((group) => group.entries.map(({ item }) => item.id)))
+      .toEqual([['trash'], [], ['milk']]);
+    await fixture.componentInstance.toggle(lists()[0].items[0]);
+    await fixture.componentInstance.undo();
+    expect(completeItem.calls.allArgs()).toEqual([['milk', true], ['milk', false]]);
   });
 });

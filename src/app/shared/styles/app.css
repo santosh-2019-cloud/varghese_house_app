@@ -4,6 +4,19 @@
 	color: #20302b;
 }
 
+.item-details { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-block-start: 10px; }
+.detail-control { display: grid; gap: 4px; min-width: 0; font-weight: 600; }
+.detail-control input, .detail-control select { min-height: 44px; max-width: 100%; padding: 6px 8px; color: inherit; background: white; border: 1px solid #78857e; border-radius: 5px; }
+.workflow-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.workflow-empty, .aisle-heading { padding: 10px 16px; margin: 0; }
+.aisle-heading { background: #e8f2ed; color: #145844; font-size: 14px; }
+.today-group { margin-bottom: 22px; }
+.workflow-undo { position: sticky; bottom: 0; padding: 10px; background: #f2f7f4; text-align: center; }
+.shopping-items .item-row { min-height: 84px; }
+.shopping-items .item-check { width: 58px; display: grid; place-items: center; }
+.shopping-items .item-check { --mat-checkbox-state-layer-size: 54px; }
+.top-actions { flex-wrap: wrap; justify-content: flex-end; }
+
 .app-shell {
 	min-height: 100dvh;
 }

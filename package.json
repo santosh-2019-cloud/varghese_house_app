@@ -2,6 +2,9 @@
   "name": "varghese-house-app",
   "version": "0.0.0",
   "scripts": {
+    "prebuild": "node scripts/write-backend-config.mjs",
+    "predev": "node scripts/write-backend-config.mjs",
+    "prestart": "node scripts/write-backend-config.mjs",
     "ng": "cross-env NG_BUILD_SASS_EMBEDDED=0 ng",
     "start": "cross-env NG_BUILD_SASS_EMBEDDED=0 ng serve",
     "dev": "cross-env NG_BUILD_SASS_EMBEDDED=0 ng serve",

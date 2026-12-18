@@ -1,31 +1,32 @@
 <div class="app-shell">
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Family Lists home">
+    <a class="brand" routerLink="/lists" aria-label="Family Lists home" (click)="todayView.set(false)">
       <span class="brand-mark" aria-hidden="true"><mat-icon>checklist</mat-icon></span>
       <span class="brand-name">Family Lists</span>
     </a>
 
     <div class="household-label">
       <span class="household-dot" aria-hidden="true"></span>
-      <span>Maple household</span>
-      <span class="demo-tag">DEMO DATA</span>
+      <span>{{ store.household()?.name ?? 'Household' }}</span>
     </div>
 
     <nav class="top-actions" aria-label="Main navigation">
-      <button mat-button aria-label="Lists" matTooltip="Lists" [class.nav-active]="!showHousehold()" (click)="showHousehold.set(false)">
+      <button mat-button aria-label="Today" matTooltip="Today" [class.nav-active]="todayView()" [attr.aria-pressed]="todayView()" (click)="todayView.set(true)">
+        <mat-icon>today</mat-icon><span>Today</span>
+      </button>
+      <button mat-button aria-label="Lists" matTooltip="Lists" [class.nav-active]="!todayView()" [attr.aria-pressed]="!todayView()" (click)="todayView.set(false)">
         <mat-icon>format_list_bulleted</mat-icon>
         <span>Lists</span>
       </button>
-      <button mat-button aria-label="Household" matTooltip="Household" [class.nav-active]="showHousehold()" (click)="showHousehold.set(true)">
+      <a mat-button aria-label="Household" matTooltip="Household" routerLink="/household">
         <mat-icon>group</mat-icon>
         <span>Household</span>
-      </button>
-      <span class="current-user" aria-label="Signed in as demo member">YO</span>
+      </a>
     </nav>
   </header>
 
   <main class="workspace">
-    @if (!showHousehold()) {
+    @if (store.household()) {
       <aside class="list-rail" aria-label="Household lists">
         <div class="rail-heading">
           <div>
@@ -39,12 +40,12 @@
           @for (list of store.lists(); track list.id) {
             <button
               class="list-nav-item"
-              [class.selected]="store.selectedListId() === list.id"
-              [attr.aria-current]="store.selectedListId() === list.id ? 'page' : null"
-              (click)="store.selectList(list.id)"
+              [class.selected]="!todayView() && store.selectedListId() === list.id"
+              [attr.aria-current]="!todayView() && store.selectedListId() === list.id ? 'page' : null"
+              (click)="selectList(list.id)"
             >
-              <span class="list-symbol" [class]="'list-symbol ' + colorFor(list.id)" aria-hidden="true">
-                <mat-icon>{{ iconFor(list.id) }}</mat-icon>
+              <span class="list-symbol" [class]="'list-symbol ' + colorFor(list.kind)" aria-hidden="true">
+                <mat-icon>{{ iconFor(list.kind) }}</mat-icon>
               </span>
               <span class="list-nav-copy">
                 <span class="list-nav-title">{{ list.title }}</span>
@@ -63,6 +64,9 @@
               <mat-label>List name</mat-label>
               <input matInput name="newListTitle" maxlength="48" [ngModel]="newListTitle()" (ngModelChange)="newListTitle.set($event)" />
             </mat-form-field>
+            <label class="detail-control">List type <select name="listKind" [(ngModel)]="newListKind">
+              <option value="general">General</option><option value="grocery">Shopping</option><option value="chore">Chores</option>
+            </select></label>
             <div class="form-actions">
               <button mat-button type="button" (click)="cancelCreateList()">Cancel</button>
               <button mat-flat-button type="submit" [disabled]="!newListTitle().trim()">Create</button>
@@ -75,36 +79,42 @@
           </button>
         }
 
-        <div class="rail-members">
-          <div class="members-heading">
-            <span>Household</span>
-            <button mat-button class="manage-link" (click)="showHousehold.set(true)">View</button>
-          </div>
-          <div class="avatar-stack" aria-label="Three demo household members">
-            @for (member of store.demoMembers; track member.initials) {
-              <span class="member-avatar" [attr.aria-label]="member.name">{{ member.initials }}</span>
-            }
-          </div>
-          <p class="demo-caption">Changes on this screen are temporary.</p>
-        </div>
       </aside>
 
       <section class="list-page" aria-labelledby="list-title">
-        @if (selectedList(); as list) {
+        @if (todayView()) {
+          <div class="list-heading-copy list-header"><h1 id="list-title">Today</h1></div>
+          @for (group of todayGroups(); track group.label) {
+            <div class="items-section today-group">
+              <div class="section-heading"><h2>{{ group.label }}</h2><span>{{ group.entries.length }}</span></div>
+              <div class="item-list">
+                @for (entry of group.entries; track entry.item.id) {
+                  <article class="item-row">
+                    <mat-checkbox [checked]="false" [disabled]="changing()" [aria-label]="'Complete ' + entry.item.name" (change)="$event.source.checked = false; toggle(entry.item)" />
+                    <div class="item-copy"><div class="item-name">{{ entry.item.name }}</div>
+                      <p class="item-byline">{{ entry.list.title }} @if (entry.item.quantity) { / {{ entry.item.quantity }} } @if (entry.item.details.due_date) { / {{ entry.item.details.due_date }} / {{ memberName(entry.item.details.assignee_id) }} }</p>
+                    </div>
+                  </article>
+                } @empty { <p class="workflow-empty">Nothing to check off.</p> }
+              </div>
+            </div>
+          }
+        } @else if (selectedList(); as list) {
           <div class="list-header">
             <div class="list-heading-copy">
-              <p class="eyebrow">MAPLE HOUSEHOLD / LIST</p>
+              <p class="eyebrow">{{ store.household()?.name }}</p>
               <h1 id="list-title">{{ list.title }}</h1>
               <p class="list-summary">{{ openCount(list) }} remaining <span aria-hidden="true">·</span> {{ list.items.length }} items total</p>
             </div>
-            <div class="list-header-actions">
-              <span class="member-avatar avatar-you" matTooltip="You are viewing demo data">YO</span>
-              <span class="member-avatar avatar-maya" matTooltip="Maya Chen">MC</span>
-              <span class="member-avatar avatar-alex" matTooltip="Alex Chen">AC</span>
-            </div>
+            @if (list.kind === 'grocery') {
+              <button mat-stroked-button [attr.aria-pressed]="shopping()" (click)="shopping.set(!shopping()); cancelEdit()">
+                <mat-icon>shopping_cart</mat-icon>{{ shopping() ? 'Exit shopping mode' : 'Shopping mode' }}
+              </button>
+            }
           </div>
 
-          <form class="quick-add" (ngSubmit)="addItem()">
+          @if (!shopping()) {
+          <form class="quick-add" (ngSubmit)="addItem()" ngNativeValidate>
             <div class="quick-add-title">
               <span class="quick-add-icon" aria-hidden="true"><mat-icon>add</mat-icon></span>
               <span>Quick add</span>
@@ -127,20 +137,35 @@
                 <span>Add item</span>
               </button>
             </div>
+            <ng-container *ngTemplateOutlet="detailsFields; context: { $implicit: itemDetails, kind: list.kind }" />
           </form>
+          @if (list.kind === 'grocery' && (suggestions().length || staples().length)) {
+            <div class="workflow-actions" aria-label="Previously purchased">
+              @if (staples().length) {
+                <button mat-stroked-button [disabled]="changing()" (click)="restore(staples())">Restore last week's staples ({{ staples().length }})</button>
+              }
+              @for (suggestion of suggestions().slice(0, 5); track suggestion.item.id) {
+                <button mat-button [disabled]="changing()" (click)="restore([suggestion.item])"><mat-icon>add</mat-icon>{{ suggestion.item.name }} ({{ suggestion.count }})</button>
+              }
+            </div>
+          }
+          }
 
-          <div class="items-section">
+          <div class="items-section" [class.shopping-items]="shopping()">
             <div class="section-heading">
-              <h2>To pick up</h2>
+              <h2>{{ list.kind === 'grocery' ? 'To pick up' : 'To do' }}</h2>
               <span>{{ activeItems().length }}</span>
             </div>
 
             @if (activeItems().length) {
               <div class="item-list">
                 @for (item of activeItems(); track item.id) {
+                  @if (list.kind === 'grocery' && ($first || aisle(activeItems()[$index - 1]) !== aisle(item))) {
+                    <h3 class="aisle-heading">{{ aisle(item) }}</h3>
+                  }
                   <article class="item-row">
                     @if (editingItemId() === item.id) {
-                      <form class="edit-item-form" (ngSubmit)="saveEdit(item.id)">
+                      <form class="edit-item-form" (ngSubmit)="saveEdit(item.id)" ngNativeValidate>
                         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="edit-name">
                           <mat-label>Item</mat-label>
                           <input matInput [name]="'editName-' + item.id" maxlength="100" [ngModel]="editName()" (ngModelChange)="editName.set($event)" />
@@ -153,6 +178,7 @@
                           <mat-label>Note</mat-label>
                           <input matInput [name]="'editNotes-' + item.id" maxlength="240" [ngModel]="editNotes()" (ngModelChange)="editNotes.set($event)" />
                         </mat-form-field>
+                        <ng-container *ngTemplateOutlet="detailsFields; context: { $implicit: editDetails, kind: list.kind }" />
                         <div class="edit-actions">
                           <button mat-button type="button" (click)="cancelEdit()">Cancel</button>
                           <button mat-flat-button type="submit">Save</button>
@@ -163,7 +189,8 @@
                         class="item-check"
                         [checked]="item.completed"
                         [aria-label]="'Mark ' + item.name + ' ' + (item.completed ? 'to do' : 'complete')"
-                        (change)="store.toggleItem(item.id)"
+                        [disabled]="changing()"
+                        (change)="$event.source.checked = item.completed; toggle(item)"
                       ></mat-checkbox>
                       <div class="item-copy">
                         <div class="item-title-line">
@@ -175,16 +202,19 @@
                         @if (item.notes) {
                           <p class="item-note">{{ item.notes }}</p>
                         }
+                        @if (list.kind === 'chore') {
+                          <p class="item-note">{{ memberName(item.details.assignee_id) }} @if (item.details.due_date) { / Due {{ item.details.due_date }} } @if (item.details.repeat_cycle !== 'none') { / {{ item.details.repeat_cycle }} @if (item.details.rotate) { (rotating) } }</p>
+                        }
                         <p class="item-byline">Added by {{ item.addedBy }} <span aria-hidden="true">·</span> {{ item.updatedAt }}</p>
                       </div>
-                      <div class="item-actions">
+                      @if (!shopping()) { <div class="item-actions">
                         <button mat-icon-button type="button" aria-label="Edit item" matTooltip="Edit item" (click)="startEdit(item)">
                           <mat-icon>edit</mat-icon>
                         </button>
                         <button mat-icon-button type="button" aria-label="Delete item" matTooltip="Delete item" (click)="deleteItem(item)">
                           <mat-icon>delete_outline</mat-icon>
                         </button>
-                      </div>
+                      </div> }
                     }
                   </article>
                 }
@@ -197,9 +227,9 @@
               </div>
             }
 
-            @if (completedItems().length) {
+            @if (!shopping() && completedItems().length) {
               <div class="section-heading completed-heading">
-                <h2>Picked up</h2>
+                <h2>{{ list.kind === 'grocery' ? 'Picked up' : 'Completed' }}</h2>
                 <span>{{ completedItems().length }}</span>
               </div>
               <div class="item-list completed-list">
@@ -209,7 +239,8 @@
                       class="item-check"
                       [checked]="true"
                       [aria-label]="'Reopen ' + item.name"
-                      (change)="store.toggleItem(item.id)"
+                      [disabled]="changing()"
+                      (change)="$event.source.checked = true; toggle(item)"
                     ></mat-checkbox>
                     <div class="item-copy">
                       <div class="item-title-line">
@@ -239,38 +270,33 @@
         }
       </section>
     } @else {
-      <section class="household-page" aria-labelledby="household-title">
-        <div class="list-header">
-          <div class="list-heading-copy">
-            <p class="eyebrow">MAPLE HOUSEHOLD</p>
-            <h1 id="household-title">Household settings</h1>
-            <p class="list-summary">People who can see and update shared lists.</p>
-          </div>
-          <button mat-stroked-button (click)="showHousehold.set(false)">
-            <mat-icon>arrow_back</mat-icon>
-            <span>Back to lists</span>
-          </button>
-        </div>
-
-        <div class="settings-section">
-          <div class="section-heading">
-            <h2>Members</h2>
-            <span>{{ store.demoMembers.length }}</span>
-          </div>
-          @for (member of store.demoMembers; track member.initials) {
-            <div class="member-row">
-              <span class="member-avatar" [class.avatar-you]="member.initials === 'YO'" [class.avatar-maya]="member.initials === 'MC'" [class.avatar-alex]="member.initials === 'AC'">{{ member.initials }}</span>
-              <span class="member-name">{{ member.name }}</span>
-              <span class="role-label">{{ member.role }}</span>
-            </div>
-          }
-          <div class="backend-notice">
-            <mat-icon>info</mat-icon>
-            <p>Demo roster only. Member management becomes available after the local backend is running.</p>
-          </div>
-        </div>
+      <section class="household-page">
+        <h1>Family Lists</h1>
+        <a mat-flat-button routerLink="/household">Open household settings</a>
       </section>
     }
   </main>
+  @if (undoItem()) {
+    <div class="workflow-undo"><button mat-flat-button [disabled]="changing()" (click)="undo()"><mat-icon>undo</mat-icon>Undo checkoff</button></div>
+  }
   <div class="live-announcement" aria-live="polite">{{ announcement() }}</div>
+  @if (store.error()) { <p class="backend-notice" role="alert">{{ store.error() }}</p> }
 </div>
+
+<ng-template #detailsFields let-details let-kind="kind">
+  @if (kind === 'grocery') {
+    <div class="item-details"><label class="detail-control">Aisle <input name="aisle" maxlength="50" [(ngModel)]="details.aisle" /></label></div>
+  } @else if (kind === 'chore') {
+    <div class="item-details">
+      <label class="detail-control">Assignee <select name="assignee" [(ngModel)]="details.assignee_id">
+        <option [ngValue]="null">Unassigned</option>
+        @for (member of store.members(); track member.user_id) { <option [ngValue]="member.user_id">{{ member.display_name }}</option> }
+      </select></label>
+      <label class="detail-control">Due date <input name="dueDate" type="date" [required]="details.repeat_cycle !== 'none'" [(ngModel)]="details.due_date" /></label>
+      <label class="detail-control">Repeat <select name="repeatCycle" [(ngModel)]="details.repeat_cycle">
+        <option value="none">Never</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option>
+      </select></label>
+      @if (details.repeat_cycle !== 'none') { <mat-checkbox name="rotate" [(ngModel)]="details.rotate">Rotate assignee</mat-checkbox> }
+    </div>
+  }
+</ng-template>

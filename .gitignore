@@ -44,4 +44,5 @@ Thumbs.db
 
 .secrets/
 /amplify.local.json
+/public/family-lists-config.json
 /pipefail
