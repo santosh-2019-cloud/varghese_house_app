@@ -1,11 +1,14 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { FamilyListsDemoStore } from './family-lists-demo.store';
+import { ListsComponent } from './features/lists/lists.component';
+import { FamilyListsDemoStore } from './core/data/family-lists-demo.store';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter([])]
     }).compileComponents();
   });
 
@@ -15,8 +18,12 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the lists workspace and identify the sample data', () => {
-    const fixture = TestBed.createComponent(App);
+  it('should render the lists workspace and identify the sample data', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ListsComponent]
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(ListsComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.brand-name')?.textContent?.trim()).toBe('Family Lists');
